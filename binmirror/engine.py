@@ -4,7 +4,33 @@ import os
 
 from . import disk as diskmod
 from . import planner
-from . import resolve_bridge as rb
+from . import resolve_bridge
+from . import premiere_bridge
+
+# Programma di montaggio: "resolve" o "premiere". Stesso motore, cambia solo il ponte.
+HOST = "resolve"
+HOST_NAMES = {"resolve": "Resolve", "premiere": "Premiere"}
+
+
+def set_host(host):
+    global HOST
+    if host not in HOST_NAMES:
+        raise ValueError(host)
+    HOST = host
+
+
+def host_name():
+    return HOST_NAMES[HOST]
+
+
+class _Bridge:
+    ResolveError = resolve_bridge.ResolveError
+
+    def __getattr__(self, name):
+        return getattr(premiere_bridge if HOST == "premiere" else resolve_bridge, name)
+
+
+rb = _Bridge()
 
 DISK_ORDER = {"mkdir": 0, "move": 1, "trash": 2}
 RES_ORDER = {"create_bin": 0, "move_bin": 1, "move_clip": 2, "relink": 3, "update_seq": 4,
@@ -36,7 +62,10 @@ class Busy(Exception):
 
 
 def state_path(root):
-    return os.path.join(root, diskmod.STATE_DIR, "state.json")
+    # Resolve e Premiere hanno ognuno il suo stato: la stessa cartella può rispecchiare
+    # un progetto Resolve e uno Premiere senza che l'uno confonda l'altro.
+    name = "state.json" if HOST == "resolve" else "state_%s.json" % HOST
+    return os.path.join(root, diskmod.STATE_DIR, name)
 
 
 def load_state(root):
@@ -124,8 +153,32 @@ def analyze(root, base="", force=False, disk=None):
     st = load_settings(root)
     d = disk or diskmod.scan(root, filters_for(st))
     r = rb.snapshot(base)
-    return planner.build_plan(root, d, r, load_state(root), force=force, base=base,
+    plan = planner.build_plan(root, d, r, load_state(root), force=force, base=base,
                               timelines=bool(st.get("timelines")))
+    return _host_words(plan)
+
+
+def _host_words(plan):
+    """I testi del piano parlano di Resolve: con Premiere si cambia la parola."""
+    if HOST == "resolve":
+        return plan
+
+    def fix(x):
+        if isinstance(x, str):
+            return x.replace("Media Pool", "pannello Progetto").replace("Resolve", host_name())
+        if isinstance(x, list):
+            return [fix(v) for v in x]
+        if isinstance(x, dict):
+            return {k: (fix(v) if k in ("why", "question", "label", "options") else v)
+                    for k, v in x.items()}
+        return x
+    plan.disk = fix(plan.disk)
+    plan.resolve = fix(plan.resolve)
+    plan.choices = fix(plan.choices)
+    plan.notes = fix(plan.notes)
+    if plan.blocked:
+        plan.blocked = fix(plan.blocked)
+    return plan
 
 
 def _sorted(actions, order):
@@ -354,7 +407,7 @@ class Watcher:
         try:
             plan = analyze(self.root, base=self.base, disk=d)
         except rb.ResolveError as e:
-            return "pausa", "Resolve: %s" % e
+            return "pausa", "%s: %s" % (host_name(), e)
         if plan.blocked:
             return "pausa", plan.blocked
         report = []

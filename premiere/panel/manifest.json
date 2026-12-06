@@ -1,0 +1,31 @@
+{
+  "manifestVersion": 5,
+  "id": "com.andrearicciotti.binmirror",
+  "name": "BinMirror",
+  "version": "0.5.0",
+  "main": "index.html",
+  "host": { "app": "premierepro", "minVersion": "25.6.0" },
+  "requiredPermissions": {
+    "localFileSystem": "plugin",
+    "launchProcess": { "schemes": ["file"], "extensions": [".app"] }
+  },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "binmirror",
+      "label": { "default": "BinMirror" },
+      "minimumSize": { "width": 200, "height": 120 },
+      "maximumSize": { "width": 2000, "height": 2000 },
+      "preferredDockedSize": { "width": 260, "height": 170 },
+      "preferredFloatingSize": { "width": 280, "height": 190 },
+      "icons": [
+        { "width": 23, "height": 23, "path": "icons/panel.png", "scale": [1, 2],
+          "theme": ["darkest", "dark", "medium", "lightest", "light"], "species": ["chrome"] }
+      ]
+    }
+  ],
+  "icons": [
+    { "width": 48, "height": 48, "path": "icons/plugin.png", "scale": [1, 2],
+      "theme": ["darkest", "dark", "medium", "lightest", "light"], "species": ["pluginList"] }
+  ]
+}

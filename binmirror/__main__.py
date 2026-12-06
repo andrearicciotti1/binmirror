@@ -24,7 +24,7 @@ def print_plan(plan):
             print("   (rilancia con --forza se è tutto voluto)")
         return
     if plan.is_empty():
-        print("✓ Disco e Resolve sono già allineati.")
+        print("✓ Disco e %s sono già allineati." % engine.host_name())
     if plan.disk:
         print("\nSU DISCO")
         for a in plan.disk:
@@ -86,8 +86,10 @@ def watch(root, base, seconds):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="binmirror")
-    ap.add_argument("comando", choices=["analizza", "applica", "osserva"])
-    ap.add_argument("radice", help="cartella su disco che rispecchia i bin")
+    ap.add_argument("comando", choices=["analizza", "applica", "osserva", "installa-premiere"])
+    ap.add_argument("radice", nargs="?", help="cartella su disco che rispecchia i bin")
+    ap.add_argument("--premiere", action="store_true",
+                    help="lavora con Premiere Pro (pannello BinMirror) invece che con Resolve")
     ap.add_argument("--bin", default="", help="bin di Resolve da rispecchiare (vuoto = Master)")
     ap.add_argument("--si", action="store_true",
                     help="applica senza chiedere (alle domande usa la risposta proposta)")
@@ -95,6 +97,16 @@ def main(argv=None):
                     help="supera i blocchi che si possono superare (progetto diverso, cestino grande)")
     ap.add_argument("--secondi", type=int, default=10, help="osserva: ogni quanti secondi guardare")
     args = ap.parse_args(argv)
+    if args.comando == "installa-premiere":
+        from . import premiere_bridge
+        v = premiere_bridge.install_panel()
+        print("✓ Pannello BinMirror %s installato. Riavvia Premiere e aprilo da "
+              "Finestra › Estensioni UXP › BinMirror." % v)
+        return 0
+    if not args.radice:
+        ap.error("manca la cartella radice")
+    if args.premiere:
+        engine.set_host("premiere")
     if args.comando == "osserva":
         return watch(args.radice, args.bin, max(2, args.secondi))
     try:
@@ -119,7 +131,7 @@ def main(argv=None):
         print("⛔ " + str(e))
         return 1
     except ResolveError as e:
-        print("⛔ Resolve: %s" % e)
+        print("⛔ %s: %s" % (engine.host_name(), e))
         return 2
 
 

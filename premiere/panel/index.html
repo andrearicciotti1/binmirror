@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; padding: 12px; background: #121212; color: #ddd; font-family: -apple-system, "Helvetica Neue", sans-serif; font-size: 12px; }
+  .row { display: flex; flex-direction: row; align-items: center; }
+  .spacer { flex: 1; }
+  .title { font-size: 14px; font-weight: bold; color: #fff; }
+  .pill { font-size: 10px; font-weight: bold; letter-spacing: 1px; padding: 3px 8px; border-radius: 10px; background: #2a2a2a; color: #999; }
+  .pill.on { background: #173a22; color: #3ddc6a; }
+  .pill.busy { background: #3a2a10; color: #ffa53a; }
+  .info { margin-top: 8px; color: #aaa; font-size: 11px; line-height: 1.5; }
+  .muted { color: #777; font-size: 11px; margin-top: 4px; }
+  .err { color: #ff7070; font-size: 11px; margin-top: 4px; }
+  button { margin-top: 10px; width: 100%; padding: 6px; border-radius: 6px; border: none; background: #2d2d2d; color: #eee; font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="row">
+    <span class="title">BinMirror</span>
+    <span class="spacer"></span>
+    <span id="status" class="pill">…</span>
+  </div>
+  <div id="project" class="info">Nessun progetto aperto</div>
+  <div id="last" class="muted">Bin ⇄ cartelle su disco. Lascia questo pannello agganciato: l'app BinMirror passa da qui.</div>
+  <div id="error" class="err"></div>
+  <button id="open">Apri BinMirror</button>
+  <script src="main.js"></script>
+</body>
+</html>
