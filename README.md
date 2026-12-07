@@ -101,8 +101,9 @@ Premiere → cartella rinominata, clip spostata tra bin → file spostato + reli
 `_CESTINO`, bin nuovo → cartella, cartella rinominata su disco → bin rinominato, file spostato su
 disco → clip spostata + relink, file nuovo (atteso finché è in copia). Sequenza cresciuta:
 `refreshMedia` non basta, `changeMediaFilePath` sul primo fotogramma sì (8 → 10 fotogrammi).
-⚠️ Non ancora provato col pannello aggiornato: l'aggiornamento automatico della sequenza cresciuta
-e la modalità automatica con Premiere.
+Modalità automatica (`osserva --premiere`): file e cartella nuovi importati da soli. ✅
+⚠️ Non ancora provato col pannello aggiornato (serve riavviare Premiere): l'aggiornamento
+automatico della sequenza cresciuta.
 
 ## Novità 0.4
 
