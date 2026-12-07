@@ -4,7 +4,7 @@ I bin di **DaVinci Resolve** e le cartelle su disco (anche su un disco esterno) 
 Avid Media Composer. Sposti una clip da un bin all'altro e il file si sposta nella cartella giusta;
 rinomini una cartella nel Finder e il bin si rinomina in Resolve.
 
-Stato: **0.4.0, modalità automatica, filtri, sequenze, timeline**. Il motore 0.1 è verificato sulla
+Stato: **0.5.0, anche Premiere Pro** (sotto). 0.4: modalità automatica, filtri, sequenze, timeline. Il motore 0.1 è verificato sulla
 Resolve Studio vera (vedi sotto); le novità 0.3 e 0.4 ⚠️ sono provate solo con la Resolve simulata
 (46 scenari).
 Il DMG si costruisce solo quando decidiamo che la versione è pronta.
@@ -69,6 +69,40 @@ Casi che si risolvono da soli:
 - cartella vuota cancellata: il bin vuoto si toglie (un bin con timeline non si toglie mai);
 - rinomina verso una cartella che esiste già: le cartelle si uniscono, i doppioni prendono `_1`;
 - un Applica interrotto a metà: alla volta dopo la differenza viene vista e completata.
+
+## Premiere Pro (0.5)
+
+Stesso motore, stesse regole, per **Adobe Premiere Pro 25.6 o più nuova** (provato su 27.0).
+Premiere non si comanda da fuori come Resolve: dentro Premiere gira il pannello UXP **BinMirror**
+(`premiere/panel/`), che l'app installa da sola quando scegli *Premiere Pro* in alto a destra
+(oppure `python3 -m binmirror installa-premiere`). Dopo l'installazione riavvia Premiere una volta:
+il pannello parte da solo con Premiere (lo trovi in *Finestra › Estensioni UXP › BinMirror*).
+
+L'app e il pannello si parlano con file nella cartella dati del pannello
+(`~/Library/Application Support/Adobe/UXP/PluginsStorage/PPRO/<versione>/External/com.andrearicciotti.binmirror/PluginData`):
+`richiesta.json` → `risposta-<id>.json`, più `vivo.json` aggiornato ogni 2 secondi. Niente rete.
+
+Differenze da Resolve:
+- in Premiere i bin si **rinominano davvero** (in Resolve si crea un bin nuovo e ci si sposta tutto);
+- la data di import va nella colonna **Commento** (Description → Descrizione; Keywords non esiste,
+  va in Commento);
+- timeline dalla cartella: `.xml` (FCP7), `.fcpxml`, `.aaf`, `.edl`; i `.drt` no;
+- le sequenze di immagini si importano come fotogrammi numerati; se crescono, la clip si ricollega al
+  primo fotogramma e prende quelli nuovi;
+- lo stato è separato (`.binmirror/state_premiere.json`): la stessa cartella può rispecchiare un
+  progetto Resolve e uno Premiere.
+
+Da riga di comando: `python3 -m binmirror analizza|applica|osserva "<radice>" --premiere`.
+
+✅ 7/12/2026, Premiere Pro 27.0 (UXP 9.4), progetto «BinMirror Test Premiere» +
+`~/Documents/CLAUDE/BinMirror/BINMIRROR_TEST_PREMIERE`, pannello vero + CLI: prima
+sincronizzazione (bin, clip, sequenza PNG come una clip sola, data in Commento), bin rinominato in
+Premiere → cartella rinominata, clip spostata tra bin → file spostato + relink, clip tolta → file in
+`_CESTINO`, bin nuovo → cartella, cartella rinominata su disco → bin rinominato, file spostato su
+disco → clip spostata + relink, file nuovo (atteso finché è in copia). Sequenza cresciuta:
+`refreshMedia` non basta, `changeMediaFilePath` sul primo fotogramma sì (8 → 10 fotogrammi).
+⚠️ Non ancora provato col pannello aggiornato: l'aggiornamento automatico della sequenza cresciuta
+e la modalità automatica con Premiere.
 
 ## Novità 0.4
 

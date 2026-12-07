@@ -97,6 +97,7 @@ pyinstaller --noconfirm --clean --windowed \
   --paths "$REPO_ROOT" \
   --add-data "$REPO_ROOT/binmirror/resolve_helper.py:binmirror" \
   --add-data "$PYRT:pyruntime" \
+  --add-data "$REPO_ROOT/premiere/panel:premiere_panel" \
   --collect-all customtkinter \
   "$REPO_ROOT/app/binmirror_app.py"
 

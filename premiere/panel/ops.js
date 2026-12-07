@@ -74,7 +74,18 @@ function makeOps(ppro, opts) {
     try {
       if (c && !(await c.isSequence())) file = (await c.getMediaFilePath()) || "";
     } catch (e) { file = ""; }
-    return { uid: await idOf(item), bin: rel, file, name: item.name };
+    const info = { uid: await idOf(item), bin: rel, file, name: item.name };
+    if (c && /\d+\.[A-Za-z0-9]+$/.test(file)) info.frames = await frameCount(c);
+    return info;
+  }
+
+  // Fotogrammi di una clip (per le sequenze di immagini: Premiere dà solo il primo file).
+  async function frameCount(c) {
+    try {
+      const fps = await (await c.getFootageInterpretation()).getFrameRate();
+      const dur = await (await c.getMedia()).getDuration();
+      return fps ? Math.round(dur.seconds * fps) : null;
+    } catch (e) { return null; }
   }
 
   // Cammina l'albero una volta. Bin con "/" nel nome o fratelli omonimi: skipped, non si scende.
@@ -222,8 +233,13 @@ function makeOps(ppro, opts) {
         const w = await index();
         const hit = w.clipObj[a.uid];
         if (!hit) return "clip non trovata";
-        try { await asClip(hit.item).refreshMedia(); } catch (e) {}
-        return "ok (Premiere la rilegge da sola)";
+        // refreshMedia non rilegge i fotogrammi nuovi; ricollegare al primo fotogramma sì
+        // (provato su Premiere 27.0: 8 → 10 fotogrammi, stessa clip).
+        const c = asClip(hit.item);
+        try { await c.changeMediaFilePath(a.file, true); } catch (e) { return "non aggiornata: " + e; }
+        const n = await frameCount(c);
+        return n == null || n >= a.end - a.start + 1 ? "ok"
+          : "non aggiornata: Premiere non ha preso i fotogrammi nuovi (reimportala a mano)";
       }
       return "azione sconosciuta: " + k;
     }

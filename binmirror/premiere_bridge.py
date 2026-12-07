@@ -103,7 +103,7 @@ _FRAME = re.compile(r"^(.*?)(\d+)(\.[A-Za-z0-9]+)$")
 SEQ_MIN = 5
 
 
-def _as_sequence(path, cache):
+def _as_sequence(path, cache, frames=None):
     """Premiere dà di una sequenza di immagini il percorso del primo fotogramma
     («shot_0001.exr»); il motore la vuole come Resolve: «shot_[0001-0020].exr».
     È una sequenza se nella cartella ci sono almeno SEQ_MIN fotogrammi consecutivi."""
@@ -124,13 +124,15 @@ def _as_sequence(path, cache):
         end += 1
     if end - n + 1 < SEQ_MIN or "%s%0*d%s" % (prefix, pad, n - 1, ext) in names:
         return path
+    if frames:
+        end = n + int(frames) - 1      # quelli che Premiere ha davvero (la sequenza può essere cresciuta)
     return os.path.join(d, "%s[%0*d-%0*d]%s" % (prefix, pad, n, pad, end, ext))
 
 
 def _fix(data):
     cache = {}
     for c in data.get("clips", []):
-        c["file"] = _as_sequence(c.get("file", ""), cache)
+        c["file"] = _as_sequence(c.get("file", ""), cache, c.pop("frames", None))
     return data
 
 

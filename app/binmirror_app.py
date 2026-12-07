@@ -1,4 +1,4 @@
-"""BinMirror — finestra per DaVinci Resolve.
+"""BinMirror — finestra per DaVinci Resolve e Adobe Premiere Pro.
 
 Scegli la cartella su disco e (se vuoi) il bin di Resolve da rispecchiare,
 premi Analizza, guarda l'anteprima, premi Applica. Con «Automatico» acceso i file
@@ -16,7 +16,7 @@ from tkinter import filedialog
 import customtkinter as ctk
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from binmirror import __version__, engine, license  # noqa: E402
+from binmirror import __version__, engine, license, premiere_bridge  # noqa: E402
 from binmirror.notify import notify  # noqa: E402
 from binmirror.resolve_bridge import ResolveError  # noqa: E402
 
@@ -38,6 +38,11 @@ TEXT = "#e8e8e8"
 ICON = {"mkdir": "📁", "move": "↪", "trash": "🗑", "create_bin": "🗂", "move_bin": "↪",
         "delete_bin": "✕", "delete_clips": "✕", "move_clip": "🎞", "relink": "🔗", "import": "⬇",
         "import_seq": "⬇", "update_seq": "🔄", "import_timeline": "⬇"}
+HOSTS = {"DaVinci Resolve": "resolve", "Premiere Pro": "premiere"}
+FOOT = {"resolve": "Serve DaVinci Resolve Studio aperto, con Preferences → System → General → "
+                   "External scripting using = Local.",
+        "premiere": "Serve Premiere Pro 25.6 o più nuova, aperta con il progetto. Il pannello "
+                    "BinMirror si installa da solo: la prima volta riavvia Premiere."}
 DATE_LABELS = {"Comments": "Comments", "Description": "Description", "Keywords": "Keywords",
                "": "Nessuno"}
 
@@ -74,7 +79,9 @@ class BinMirrorApp(ctk.CTk):
         self.watch_job = None
         self.watch_running = False
         self.paused = None
+        engine.set_host(self.cfg.get("host", "resolve"))
         self._build()
+        self._host_texts()
         self._refresh_buttons()
         self.after(600, self._license_gate)
 
@@ -84,8 +91,13 @@ class BinMirrorApp(ctk.CTk):
         head.pack(fill="x", padx=20, pady=(18, 6))
         ctk.CTkLabel(head, text="BinMirror", font=ctk.CTkFont(size=22, weight="bold"),
                      text_color=TEXT).pack(side="left")
-        ctk.CTkLabel(head, text="  bin di Resolve ⇄ cartelle su disco",
-                     font=ctk.CTkFont(size=13), text_color=MUTED).pack(side="left", pady=(6, 0))
+        self.head_sub = ctk.CTkLabel(head, text="", font=ctk.CTkFont(size=13), text_color=MUTED)
+        self.head_sub.pack(side="left", pady=(6, 0))
+        # Programma di montaggio: stesso motore, cambia solo il collegamento.
+        self.host_seg = ctk.CTkSegmentedButton(head, values=list(HOSTS), command=self._pick_host,
+                                               selected_color=ACCENT, selected_hover_color="#c92f3b")
+        self.host_seg.set([k for k, v in HOSTS.items() if v == engine.HOST][0])
+        self.host_seg.pack(side="right")
 
         form = ctk.CTkFrame(self, fg_color=PANEL, corner_radius=10)
         form.pack(fill="x", padx=20, pady=8)
@@ -100,7 +112,8 @@ class BinMirrorApp(ctk.CTk):
         ctk.CTkButton(form, text="Scegli…", width=90, fg_color="#3a3a3a", hover_color="#4a4a4a",
                       command=self._choose_root).grid(row=0, column=2, padx=14, pady=(14, 6))
 
-        ctk.CTkLabel(form, text="Bin di Resolve", text_color=MUTED).grid(
+        self.base_lbl = ctk.CTkLabel(form, text="", text_color=MUTED)
+        self.base_lbl.grid(
             row=1, column=0, sticky="w", padx=(14, 10), pady=(6, 14))
         # Senza textvariable, così il testo d'aiuto resta visibile quando è vuoto.
         self.base_entry = ctk.CTkEntry(form, placeholder_text="vuoto = tutto il Master")
@@ -150,9 +163,49 @@ class BinMirrorApp(ctk.CTk):
                       "prima di toccare qualsiasi cosa.\n\nNessun file viene mai cancellato: "
                       "quello che sparisce finisce in _CESTINO dentro la cartella.", "muted")])
 
-        ctk.CTkLabel(self, text="Serve DaVinci Resolve Studio aperto, con Preferences → System → "
-                     "General → External scripting using = Local.",
-                     text_color=MUTED, font=ctk.CTkFont(size=11)).pack(pady=(0, 10))
+        self.foot = ctk.CTkLabel(self, text="", text_color=MUTED, font=ctk.CTkFont(size=11),
+                                 wraplength=660, justify="center")
+        self.foot.pack(pady=(0, 10))
+
+    # ── Resolve / Premiere ───────────────────────────────────────────────
+    def _host_texts(self):
+        name = engine.host_name()
+        self.head_sub.configure(text="  bin di %s ⇄ cartelle su disco" % name)
+        self.base_lbl.configure(text="Bin di %s" % name)
+        self.base_entry.configure(placeholder_text="vuoto = tutto il Master" if engine.HOST == "resolve"
+                                  else "vuoto = tutto il progetto")
+        self.foot.configure(text=FOOT[engine.HOST])
+
+    def _pick_host(self, label):
+        host = HOSTS[label]
+        if host == engine.HOST:
+            return
+        if self.auto_switch.get():
+            self.auto_switch.deselect()     # l'automatico riparte a mano sul nuovo programma
+            self._toggle_auto()
+        engine.set_host(host)
+        self.cfg["host"] = host
+        save_config(self.cfg)
+        self.plan = None
+        self._host_texts()
+        if host == "premiere":
+            self._ensure_panel()
+        self._write([("Ora lavoro con %s. Premi Analizza." % engine.host_name(), "muted")])
+        self._refresh_buttons()
+
+    def _ensure_panel(self):
+        """Il pannello BinMirror dentro Premiere: si installa (o aggiorna) da qui."""
+        try:
+            with open(os.path.join(premiere_bridge.panel_source(), "manifest.json")) as f:
+                bundled = json.load(f)["version"]
+            if premiere_bridge.installed_version() != bundled:
+                premiere_bridge.install_panel()
+                self._write([("Ho installato il pannello BinMirror in Premiere. Riavvia Premiere: "
+                              "il pannello lavora da solo (lo trovi in Finestra › Estensioni UXP).",
+                              "warn")])
+        except Exception as e:  # noqa: BLE001
+            logging.exception("pannello Premiere")
+            self._write([("⛔ Pannello Premiere non installato: %s" % e, "err")])
 
     # ── licenza Gumroad (come DropCut) ────────────────────────────────────
     def _license_gate(self):
@@ -416,7 +469,7 @@ class BinMirrorApp(ctk.CTk):
             except engine.PlanChanged as e:
                 res, err = e, None
             except (ResolveError, engine.Busy) as e:
-                res, err = None, ("Resolve: %s" % e) if isinstance(e, ResolveError) else str(e)
+                res, err = None, ("%s: %s" % (engine.host_name(), e)) if isinstance(e, ResolveError) else str(e)
             except Exception as e:  # noqa: BLE001
                 logging.exception("errore")
                 res, err = None, str(e)
@@ -434,7 +487,7 @@ class BinMirrorApp(ctk.CTk):
                         "controlla Preferences → System → General → External scripting "
                         "using = Local e riavvia Resolve.")
             elif "Nessun progetto" in err:
-                hint = "\n\nApri un progetto in Resolve e riprova."
+                hint = "\n\nApri un progetto in %s e riprova." % engine.host_name()
             self._write([("⛔ " + err + hint, "err")])
         else:
             done(res)
@@ -487,7 +540,7 @@ class BinMirrorApp(ctk.CTk):
             parts.append(("⛔ " + plan.blocked + "\n", "err"))
         elif plan.is_empty():
             self.status.configure(text="Tutto allineato.")
-            parts.append(("✓ Disco e Resolve sono già allineati.\n", "ok"))
+            parts.append(("✓ Disco e %s sono già allineati.\n" % engine.host_name(), "ok"))
         else:
             n = len(plan.disk) + len(plan.resolve)
             q = len(plan.choices)
@@ -497,7 +550,7 @@ class BinMirrorApp(ctk.CTk):
             if q:
                 parts_txt.append("%d decision%s da prendere" % (q, "e" if q == 1 else "i"))
             self.status.configure(text=" e ".join(parts_txt) + ".")
-        for title, actions in (("SU DISCO", plan.disk), ("IN RESOLVE", plan.resolve)):
+        for title, actions in (("SU DISCO", plan.disk), ("IN " + engine.host_name().upper(), plan.resolve)):
             if actions and not plan.blocked:
                 parts.append(("\n%s\n" % title, "h"))
                 for a in actions:

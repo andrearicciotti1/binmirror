@@ -30,7 +30,7 @@ def print_plan(plan):
         for a in plan.disk:
             print("  %s %s" % (ICON[a["kind"]], a["why"]))
     if plan.resolve:
-        print("\nIN RESOLVE")
+        print("\nIN %s" % engine.host_name().upper())
         for a in plan.resolve:
             print("  %s %s" % (ICON[a["kind"]], a["why"]))
     if plan.choices:
