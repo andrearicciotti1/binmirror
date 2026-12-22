@@ -48,8 +48,9 @@ def panel_folder():
     folders = data_folders()
     if not folders or folders[0][1] > ALIVE_SECONDS:
         raise PremiereError(
-            "il pannello BinMirror in Premiere non risponde. Apri Premiere con un progetto e "
-            "apri il pannello da Finestra › Estensioni UXP › BinMirror (lascialo agganciato).")
+            "il pannello BinMirror in Premiere non risponde. Apri Premiere con un progetto: il "
+            "pannello parte da solo. Se l'hai appena installato, riavvia Premiere; se ancora non "
+            "va, aprilo da Finestra › Estensioni UXP › BinMirror.")
     return folders[0][0]
 
 

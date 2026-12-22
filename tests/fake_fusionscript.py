@@ -154,7 +154,7 @@ class MediaPool:
                 self.cur.node["clips"].append(clip)
                 out.append(MediaPoolItem(self.ctx, clip))
                 continue
-            if not os.path.isfile(p):
+            if not os.path.isfile(p) or p.endswith(".rotto"):   # formato che Resolve non apre
                 continue
             clip = {"uid": self.ctx.uid("C"), "file": p, "name": os.path.basename(p)}
             self.cur.node["clips"].append(clip)

@@ -562,9 +562,13 @@ def build_plan(root, disk, res, state, force=False, base="", now=None, timelines
         p = locate(uid, l)
         if p:
             linked_at[p] = uid
-    trash_files, copying = [], []
+    trash_files, copying, refused = [], [], []
+    rejected = state.get("rejected", {})
     for p in sorted(disk.files):
         if p in used or under_trash(p):
+            continue
+        if p in rejected and rejected[p].get("fp") == disk.files[p]["fp"]:
+            refused.append(p)
             continue
         final = _remap(p, disk_moves)
         if p in linked_at:
@@ -592,6 +596,11 @@ def build_plan(root, disk, res, state, force=False, base="", now=None, timelines
     plan.pending += len(copying)
 
     # ── 5. avvisi ────────────────────────────────────────────────────────────
+    if refused:
+        plan.notes.append("%s che Resolve non è riuscito a importare (formato non supportato o "
+                          "file rovinato), li lascio stare finché non cambiano: %s."
+                          % (_plural(len(refused), "file", "file"),
+                             ", ".join(refused[:6]) + ("…" if len(refused) > 6 else "")))
     offline = [c for c in offline if c["uid"] in offline_uids]
     if offline:
         names = [c["name"] for c in offline]

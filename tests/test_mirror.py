@@ -346,6 +346,21 @@ class MirrorTest(unittest.TestCase):
         self.assertFalse(any(a["kind"] == "import" for a in plan.resolve))
         self.assertTrue(any("ancora in copia" in n for n in plan.notes))
 
+    def test_file_che_resolve_non_apre_non_si_riprova(self):
+        self.base_project()
+        engine.diskmod.MEDIA_EXT.add(".rotto")
+        try:
+            self.s.write("MUSICA/strano.rotto", b"xx")
+            plan = engine.analyze(self.root)
+            engine.apply(self.root, plan)
+            again = engine.analyze(self.root)
+            self.assertTrue(again.is_empty())
+            self.assertTrue(any("strano.rotto" in n for n in again.notes))
+            self.s.write("MUSICA/strano.rotto", b"cambiato!")     # il file cambia: riprovo
+            self.assertTrue(any(a["kind"] == "import" for a in engine.analyze(self.root).resolve))
+        finally:
+            engine.diskmod.MEDIA_EXT.discard(".rotto")
+
     def test_sequenze_e_schede_camera(self):
         for i in range(1, 8):
             self.s.write("VFX/shot010_%04d.exr" % i)

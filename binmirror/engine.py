@@ -294,6 +294,22 @@ def _link(d, c, rel):
     return {"ino": d.files[rel]["ino"], "fp": d.files[rel]["fp"], "bin": c["bin"], "path": rel}
 
 
+REFUSED = ("ImportMedia non l'ha importato", "import non riuscito")
+
+
+def _rejected(d, prev, report):
+    """File che il programma di montaggio non ha voluto importare (formato che non apre,
+    file rotto): li ricordo per non riprovarli a ogni giro finché il file non cambia."""
+    out = {}
+    for p, r in prev.get("rejected", {}).items():
+        if p in d.files and d.files[p]["fp"] == r.get("fp"):
+            out[p] = r
+    for a, res in report:
+        if a["kind"] == "import" and str(res).startswith(REFUSED) and a["file"] in d.files:
+            out[a["file"]] = {"ino": d.files[a["file"]]["ino"], "fp": d.files[a["file"]]["fp"]}
+    return out
+
+
 def merge_state(root, d, snap, prev, report):
     """Dopo un giro automatico: allo stato di prima aggiungo solo quello che è stato appena
     aggiunto. Il resto (una clip spostata in Resolve, un bin tolto…) resta "da fare" per la
@@ -311,7 +327,7 @@ def merge_state(root, d, snap, prev, report):
         if rel in new_files and rel in d.files and c["uid"] not in links:
             links[c["uid"]] = _link(d, c, rel)
     st.update(folders=folders, links=links, seqs=_seqs_now(root_real, d, snap, prev),
-              timelines=_tl_done(root, d, prev, report))
+              timelines=_tl_done(root, d, prev, report), rejected=_rejected(d, prev, report))
     return st
 
 
@@ -333,13 +349,15 @@ def current_state(root, base, snap, prev, report=(), d=None):
             links[c["uid"]] = _link(d, c, rel)
     return {"version": 3, "project": snap.project, "base": base, "folders": folders,
             "links": links, "seqs": _seqs_now(root_real, d, snap, prev),
-            "timelines": _tl_done(root, d, prev, report)}
+            "timelines": _tl_done(root, d, prev, report),
+            "rejected": _rejected(d, prev, report)}
 
 
 # ── riepilogo e modalità automatica ─────────────────────────────────────────
 
 BAD = ("errore", "sorgente sparita", "lasciato", "bin non trovato", "clip non trovata",
-       "azione sconosciuta", "non aggiornata", "ImportMedia", "relink fallito")
+       "azione sconosciuta", "non aggiornata", "ImportMedia", "relink fallito",
+       "import non riuscito", "sequenza non importata", "non supportato")
 
 
 def is_bad(out):
