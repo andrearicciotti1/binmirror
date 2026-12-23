@@ -43,7 +43,7 @@ async function heartbeat() {
   setText("project", name ? "Progetto: " + name : "Nessun progetto aperto");
   if (!busy) setStatus(name ? "PRONTO" : "IN ATTESA", name ? "on" : "");
   try {
-    await writeJSON("vivo.json", { ts: Date.now(), project: name, busy, panel: "0.5.0",
+    await writeJSON("vivo.json", { ts: Date.now(), project: name, busy, panel: "0.5.1",
                                    host: uxp.host ? uxp.host.version : null });
   } catch (e) { setText("error", "Cartella dati non scrivibile: " + e); }
 }
