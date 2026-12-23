@@ -4,7 +4,7 @@ I bin di **DaVinci Resolve** e le cartelle su disco (anche su un disco esterno) 
 Avid Media Composer. Sposti una clip da un bin all'altro e il file si sposta nella cartella giusta;
 rinomini una cartella nel Finder e il bin si rinomina in Resolve.
 
-Stato: **0.5.0, anche Premiere Pro** (sotto). 0.4: modalità automatica, filtri, sequenze, timeline. Il motore 0.1 è verificato sulla
+Stato: **0.5.1, anche Premiere Pro** (sotto). 0.4: modalità automatica, filtri, sequenze, timeline. Il motore 0.1 è verificato sulla
 Resolve Studio vera (vedi sotto); le novità 0.3 e 0.4 ⚠️ sono provate solo con la Resolve simulata
 (46 scenari).
 Il DMG si costruisce solo quando decidiamo che la versione è pronta.
@@ -102,8 +102,20 @@ Premiere → cartella rinominata, clip spostata tra bin → file spostato + reli
 disco → clip spostata + relink, file nuovo (atteso finché è in copia). Sequenza cresciuta:
 `refreshMedia` non basta, `changeMediaFilePath` sul primo fotogramma sì (8 → 10 fotogrammi).
 Modalità automatica (`osserva --premiere`): file e cartella nuovi importati da soli. ✅
-⚠️ Non ancora provato col pannello aggiornato (serve riavviare Premiere): l'aggiornamento
-automatico della sequenza cresciuta.
+⚠️ Non ancora provato col pannello aggiornato: l'aggiornamento automatico della sequenza cresciuta
+(il 23/12 Premiere 27.0.1 chiedeva prima la verifica dell'account Adobe, poi l'abbonamento).
+
+✅ 23/12/2026, **DaVinci Resolve Studio 21.2.2 con la 0.5.1**, progetto «BinMirror Test 05» +
+`BINMIRROR_TEST_05`: prima sincronizzazione (cartelle con accenti, `&` e apostrofi, `.mkv`,
+sequenza PNG), cartella rinominata su disco, file spostato in una sottocartella nuova, sequenza
+cresciuta 6 → 9 fotogrammi, clip spostata in Resolve → file spostato, clip tolta → `_CESTINO`,
+**bin rinominato a mano in Resolve** → cartella rinominata + relink della sequenza, conflitto
+(stessa clip spostata in Resolve e su disco: vince il disco, con avviso), altro progetto aperto →
+fermo, modalità automatica (file nuovo importato da solo).
+
+**0.5.1.** I file che il programma di montaggio rifiuta (`.ogg` in Resolve, un `.braw` rovinato)
+prima venivano riproposti a ogni analisi e a ogni giro automatico. Ora si ricordano in
+`rejected` nello stato e compaiono una volta come avviso; si riprovano solo se il file cambia.
 
 ## Novità 0.4
 

@@ -10,9 +10,9 @@ schema di DropCut): si incolla nella pagina custom del prodotto.
 
 ## Campi del prodotto
 
-- **Nome:** BinMirror per DaVinci Resolve
+- **Nome:** BinMirror per DaVinci Resolve e Premiere Pro (dal 23/12/2026)
 - **Prezzo proposto:** €5 una tantum (come tutti i plugin di Riccio)
-- **File sul prodotto:** `BinMirror-0.4.0.dmg` (caricato il 14/10/2026). Il vecchio 0.3.0 è tolto dal
+- **File sul prodotto:** `BinMirror-0.5.1.dmg` (caricato il 23/12/2026; la 0.4.0 è tolta dal contenuto e resta in archivio). Prima: `BinMirror-0.4.0.dmg` (14/10/2026). Il vecchio 0.3.0 è tolto dal
   contenuto che vedono i clienti; resta solo come allegato in archivio (la CLI non cancella allegati).
   Per sostituire il file: `--file` aggiunge, poi `gumroad products content get/set` per togliere il
   `fileEmbed` vecchio.
@@ -31,7 +31,7 @@ schema di DropCut): si incolla nella pagina custom del prodotto.
 > a _CESTINO (trash) folder. Requires DaVinci Resolve Studio on macOS.
 
 Nella descrizione del prodotto, dal 14/10/2026, c'è anche un paragrafo «Novità 0.4» / «New in 0.4»
-(automatico, filtri, sequenze, data di import, timeline, notifica).
+(automatico, filtri, sequenze, data di import, timeline, notifica). Dal 23/12/2026 anche «Novità 0.5» / «New in 0.5» (Premiere Pro) e la landing parla di Resolve e Premiere.
 
 ## Da fare prima di pubblicare
 
